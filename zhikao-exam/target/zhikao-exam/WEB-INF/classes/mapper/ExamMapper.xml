@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 考试表 Mapper：包含后台列表与考试大厅的状态筛选动态 SQL -->
+<mapper namespace="com.zhikao.dao.ExamDao">
+
+    <sql id="baseCols">
+        e.id, e.title, e.subject_id, e.description, e.start_time, e.end_time, e.duration_min,
+        e.total_score, e.pass_score, e.switch_limit, e.show_answer, e.status, e.create_by, e.create_time
+    </sql>
+
+    <sql id="detailCols">
+        <include refid="baseCols"/>,
+        s.name AS subject_name, s.icon AS subject_icon,
+        (SELECT COUNT(*) FROM t_exam_question eq WHERE eq.exam_id = e.id) AS question_count,
+        (SELECT COUNT(*) FROM t_exam_record r2 WHERE r2.exam_id = e.id AND r2.status &lt;&gt; 0) AS record_count
+    </sql>
+
+    <sql id="hallCols">
+        <include refid="detailCols"/>,
+        r.id AS my_record_id, r.status AS my_record_status, r.total_score AS my_total_score
+    </sql>
+
+    <select id="findById" resultType="Exam">
+        SELECT <include refid="detailCols"/>
+        FROM t_exam e
+        LEFT JOIN t_subject s ON e.subject_id = s.id
+        WHERE e.id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="Exam" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_exam (title, subject_id, description, start_time, end_time, duration_min, total_score,
+                            pass_score, switch_limit, show_answer, status, create_by)
+        VALUES (#{title}, #{subjectId}, #{description}, #{startTime}, #{endTime}, #{durationMin}, #{totalScore},
+                #{passScore}, #{switchLimit}, #{showAnswer}, #{status}, #{createBy})
+    </insert>
+
+    <update id="update" parameterType="Exam">
+        UPDATE t_exam
+        SET title = #{title}, subject_id = #{subjectId}, description = #{description},
+            start_time = #{startTime}, end_time = #{endTime}, duration_min = #{durationMin},
+            total_score = #{totalScore}, pass_score = #{passScore}, switch_limit = #{switchLimit},
+            show_answer = #{showAnswer}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE t_exam SET status = #{status} WHERE id = #{id}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM t_exam WHERE id = #{id}
+    </delete>
+
+    <sql id="adminCond">
+        <where>
+            <if test="keyword != null and keyword != ''">AND e.title LIKE CONCAT('%', #{keyword}, '%')</if>
+            <if test="subjectId != null">AND e.subject_id = #{subjectId}</if>
+            <if test="status != null">AND e.status = #{status}</if>
+        </where>
+    </sql>
+
+    <select id="findPage" resultType="Exam">
+        SELECT <include refid="detailCols"/>
+        FROM t_exam e
+        LEFT JOIN t_subject s ON e.subject_id = s.id
+        <include refid="adminCond"/>
+        ORDER BY e.id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM t_exam e <include refid="adminCond"/>
+    </select>
+
+    <sql id="hallWhere">
+        WHERE e.status IN (1, 2)
+        <if test="state == 'ongoing'">AND e.status = 1 AND e.start_time &lt;= NOW() AND e.end_time &gt;= NOW()</if>
+        <if test="state == 'upcoming'">AND e.status = 1 AND e.start_time &gt; NOW()</if>
+        <if test="state == 'ended'">AND (e.status = 2 OR (e.status = 1 AND e.end_time &lt; NOW()))</if>
+        <if test="keyword != null and keyword != ''">AND e.title LIKE CONCAT('%', #{keyword}, '%')</if>
+        <if test="subjectId != null">AND e.subject_id = #{subjectId}</if>
+    </sql>
+
+    <select id="findHall" resultType="Exam">
+        SELECT <include refid="hallCols"/>
+        FROM t_exam e
+        LEFT JOIN t_subject s ON e.subject_id = s.id
+        LEFT JOIN t_exam_record r ON r.exam_id = e.id AND r.user_id = #{userId}
+        <include refid="hallWhere"/>
+        ORDER BY CASE
+                     WHEN e.status = 1 AND e.start_time &lt;= NOW() AND e.end_time &gt;= NOW() THEN 0
+                     WHEN e.status = 1 AND e.start_time &gt; NOW() THEN 1
+                     ELSE 2
+                 END ASC,
+                 e.start_time DESC, e.id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="countHall" resultType="int">
+        SELECT COUNT(*) FROM t_exam e <include refid="hallWhere"/>
+    </select>
+
+    <select id="findOngoing" resultType="Exam">
+        SELECT <include refid="hallCols"/>
+        FROM t_exam e
+        LEFT JOIN t_subject s ON e.subject_id = s.id
+        LEFT JOIN t_exam_record r ON r.exam_id = e.id AND r.user_id = #{userId}
+        WHERE e.status = 1 AND e.start_time &lt;= NOW() AND e.end_time &gt;= NOW()
+        ORDER BY e.end_time ASC, e.id ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM t_exam WHERE status IN (1, 2)
+    </select>
+
+    <select id="countBySubject" resultType="int">
+        SELECT COUNT(*) FROM t_exam WHERE subject_id = #{subjectId}
+    </select>
+</mapper>

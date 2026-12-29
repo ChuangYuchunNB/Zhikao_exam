@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="http://xmlns.jcp.org/xml/ns/javaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee
+                             http://xmlns.jcp.org/xml/ns/javaee/web-app_4_0.xsd"
+         version="4.0">
+
+    <display-name>智考在线考试系统</display-name>
+
+    <welcome-file-list>
+        <welcome-file>index.jsp</welcome-file>
+    </welcome-file-list>
+
+    <!-- 会话 30 分钟超时 -->
+    <session-config>
+        <session-timeout>30</session-timeout>
+        <cookie-config>
+            <http-only>true</http-only>
+        </cookie-config>
+    </session-config>
+
+    <!--
+        过滤器在 web.xml 中集中配置，按照 filter-mapping 的先后顺序组成过滤链：
+        1. 编码过滤器：统一 UTF-8
+        2. 用户上下文过滤器：已登录用户注入未读消息数，供导航栏角标使用
+        3. 登录过滤器：拦截未登录访问
+        4. 管理员过滤器：拦截普通学生越权访问 /admin/*
+    -->
+    <filter>
+        <filter-name>encodingFilter</filter-name>
+        <filter-class>com.zhikao.filter.EncodingFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>encodingFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
+    <filter>
+        <filter-name>userContextFilter</filter-name>
+        <filter-class>com.zhikao.filter.UserContextFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>userContextFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
+    <filter>
+        <filter-name>loginFilter</filter-name>
+        <filter-class>com.zhikao.filter.LoginFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>loginFilter</filter-name>
+        <url-pattern>/exam/start</url-pattern>
+        <url-pattern>/exam/paper</url-pattern>
+        <url-pattern>/exam/save</url-pattern>
+        <url-pattern>/exam/submit</url-pattern>
+        <url-pattern>/exam/behavior</url-pattern>
+        <url-pattern>/exam/result</url-pattern>
+        <url-pattern>/my/*</url-pattern>
+        <url-pattern>/user/*</url-pattern>
+        <url-pattern>/notification/*</url-pattern>
+        <url-pattern>/admin/*</url-pattern>
+    </filter-mapping>
+
+    <filter>
+        <filter-name>adminFilter</filter-name>
+        <filter-class>com.zhikao.filter.AdminFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>adminFilter</filter-name>
+        <url-pattern>/admin/*</url-pattern>
+    </filter-mapping>
+
+    <!-- 统一的 403 / 404 / 500 错误页面 -->
+    <error-page>
+        <error-code>403</error-code>
+        <location>/WEB-INF/views/error/403.jsp</location>
+    </error-page>
+    <error-page>
+        <error-code>404</error-code>
+        <location>/WEB-INF/views/error/404.jsp</location>
+    </error-page>
+    <error-page>
+        <error-code>500</error-code>
+        <location>/WEB-INF/views/error/500.jsp</location>
+    </error-page>
+    <error-page>
+        <exception-type>java.lang.Throwable</exception-type>
+        <location>/WEB-INF/views/error/500.jsp</location>
+    </error-page>
+</web-app>

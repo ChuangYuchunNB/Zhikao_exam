@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 题库表 Mapper -->
+<mapper namespace="com.zhikao.dao.QuestionDao">
+
+    <sql id="joinCols">
+        q.id, q.subject_id, q.type, q.difficulty, q.content, q.options, q.answer, q.analysis,
+        q.score, q.status, q.create_time, q.update_time,
+        s.name AS subject_name, s.icon AS subject_icon
+    </sql>
+
+    <select id="findById" resultType="Question">
+        SELECT <include refid="joinCols"/>
+        FROM t_question q
+        LEFT JOIN t_subject s ON q.subject_id = s.id
+        WHERE q.id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="Question" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_question (subject_id, type, difficulty, content, options, answer, analysis, score, status)
+        VALUES (#{subjectId}, #{type}, #{difficulty}, #{content}, #{options}, #{answer}, #{analysis}, #{score}, #{status})
+    </insert>
+
+    <update id="update" parameterType="Question">
+        UPDATE t_question
+        SET subject_id = #{subjectId}, type = #{type}, difficulty = #{difficulty}, content = #{content},
+            options = #{options}, answer = #{answer}, analysis = #{analysis}, score = #{score}, status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM t_question WHERE id = #{id}
+    </delete>
+
+    <sql id="cond">
+        <where>
+            <if test="subjectId != null">AND q.subject_id = #{subjectId}</if>
+            <if test="type != null">AND q.type = #{type}</if>
+            <if test="difficulty != null">AND q.difficulty = #{difficulty}</if>
+            <if test="keyword != null and keyword != ''">AND q.content LIKE CONCAT('%', #{keyword}, '%')</if>
+        </where>
+    </sql>
+
+    <select id="findPage" resultType="Question">
+        SELECT <include refid="joinCols"/>
+        FROM t_question q
+        LEFT JOIN t_subject s ON q.subject_id = s.id
+        <include refid="cond"/>
+        ORDER BY q.id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM t_question q <include refid="cond"/>
+    </select>
+
+    <select id="findForPaper" resultType="Question">
+        SELECT <include refid="joinCols"/>
+        FROM t_question q
+        LEFT JOIN t_subject s ON q.subject_id = s.id
+        WHERE q.status = 1
+        <if test="subjectId != null">AND q.subject_id = #{subjectId}</if>
+        <if test="type != null">AND q.type = #{type}</if>
+        <if test="difficulty != null">AND q.difficulty = #{difficulty}</if>
+        <if test="keyword != null and keyword != ''">AND q.content LIKE CONCAT('%', #{keyword}, '%')</if>
+        ORDER BY q.subject_id ASC, q.type ASC, q.id ASC
+        LIMIT 300
+    </select>
+
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM t_question WHERE status = 1
+    </select>
+
+    <select id="countBySubject" resultType="int">
+        SELECT COUNT(*) FROM t_question WHERE subject_id = #{subjectId}
+    </select>
+</mapper>

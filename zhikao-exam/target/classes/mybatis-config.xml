@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE configuration
+        PUBLIC "-//mybatis.org//DTD Config 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-config.dtd">
+<configuration>
+
+    <settings>
+        <!-- 下划线列名自动映射到驼峰属性：create_time -> createTime -->
+        <setting name="mapUnderscoreToCamelCase" value="true"/>
+        <!-- 打印执行的 SQL，方便开发调试 -->
+        <setting name="logImpl" value="STDOUT_LOGGING"/>
+    </settings>
+
+    <!-- 实体类别名，Mapper XML 中可直接写 User、Exam 等 -->
+    <typeAliases>
+        <package name="com.zhikao.entity"/>
+        <package name="com.zhikao.entity.vo"/>
+    </typeAliases>
+
+    <environments default="development">
+        <environment id="development">
+            <transactionManager type="JDBC"/>
+            <!-- 使用自定义 Druid 数据源工厂，把 MyBatis 默认数据源替换为 Druid 连接池 -->
+            <dataSource type="com.zhikao.util.DruidDataSourceFactory">
+                <property name="driverClassName" value="com.mysql.cj.jdbc.Driver"/>
+                <property name="url"
+                          value="jdbc:mysql://localhost:3306/zhikao_exam?useUnicode=true&amp;characterEncoding=utf8&amp;useSSL=false&amp;serverTimezone=Asia/Shanghai&amp;allowPublicKeyRetrieval=true"/>
+                <property name="username" value="root"/>
+                <property name="password" value="cyc060619"/>
+            </dataSource>
+        </environment>
+    </environments>
+
+    <mappers>
+        <mapper resource="mapper/UserMapper.xml"/>
+        <mapper resource="mapper/SubjectMapper.xml"/>
+        <mapper resource="mapper/QuestionMapper.xml"/>
+        <mapper resource="mapper/ExamMapper.xml"/>
+        <mapper resource="mapper/ExamQuestionMapper.xml"/>
+        <mapper resource="mapper/ExamRecordMapper.xml"/>
+        <mapper resource="mapper/ExamBehaviorMapper.xml"/>
+        <mapper resource="mapper/WrongQuestionMapper.xml"/>
+        <mapper resource="mapper/NoticeMapper.xml"/>
+        <mapper resource="mapper/NotificationMapper.xml"/>
+        <mapper resource="mapper/StatsMapper.xml"/>
+    </mappers>
+</configuration>

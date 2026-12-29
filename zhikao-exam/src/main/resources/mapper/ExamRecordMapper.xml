@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 考试记录（答卷）表 Mapper -->
+<mapper namespace="com.zhikao.dao.ExamRecordDao">
+
+    <sql id="joinCols">
+        r.id, r.exam_id, r.user_id, r.start_time, r.submit_time, r.status,
+        r.objective_score, r.subjective_score, r.total_score, r.passed,
+        r.switch_count, r.away_seconds, r.risk_level, r.abnormal, r.auto_submitted,
+        r.answers_json, r.create_time,
+        e.title AS exam_title, e.pass_score, e.end_time, e.duration_min, e.switch_limit,
+        s.name AS subject_name, u.username AS user_name, u.real_name, u.student_no,
+        (SELECT COUNT(*) FROM t_exam_behavior b WHERE b.record_id = r.id) AS behavior_count
+    </sql>
+
+    <sql id="joins">
+        FROM t_exam_record r
+        JOIN t_exam e ON r.exam_id = e.id
+        JOIN t_subject s ON e.subject_id = s.id
+        JOIN t_user u ON r.user_id = u.id
+    </sql>
+
+    <select id="findById" resultType="ExamRecord">
+        SELECT <include refid="joinCols"/> <include refid="joins"/>
+        WHERE r.id = #{id}
+    </select>
+
+    <select id="findByExamAndUser" resultType="ExamRecord">
+        SELECT <include refid="joinCols"/> <include refid="joins"/>
+        WHERE r.exam_id = #{examId} AND r.user_id = #{userId}
+    </select>
+
+    <insert id="insert" parameterType="ExamRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_exam_record (exam_id, user_id, start_time, status, answers_json)
+        VALUES (#{examId}, #{userId}, #{startTime}, 0, #{answersJson})
+    </insert>
+
+    <update id="updateAnswers">
+        UPDATE t_exam_record SET answers_json = #{answersJson} WHERE id = #{id} AND status = 0
+    </update>
+
+    <update id="updateSubmit" parameterType="ExamRecord">
+        UPDATE t_exam_record
+        SET submit_time = #{submitTime}, status = #{status}, objective_score = #{objectiveScore},
+            subjective_score = #{subjectiveScore}, total_score = #{totalScore}, passed = #{passed},
+            auto_submitted = #{autoSubmitted}, answers_json = #{answersJson}
+        WHERE id = #{id} AND status = 0
+    </update>
+
+    <update id="updateBehavior">
+        UPDATE t_exam_record
+        SET switch_count = #{switchCount}, away_seconds = #{awaySeconds}, risk_level = #{riskLevel}, abnormal = #{abnormal}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateGrade" parameterType="ExamRecord">
+        UPDATE t_exam_record
+        SET subjective_score = #{subjectiveScore}, total_score = #{totalScore}, passed = #{passed}, status = 2
+        WHERE id = #{id} AND status = 1
+    </update>
+
+    <sql id="pageWhere">
+        <where>
+            <if test="examId != null">AND r.exam_id = #{examId}</if>
+            <if test="status != null">AND r.status = #{status}</if>
+            <if test="riskLevel != null and riskLevel != ''">AND r.risk_level = #{riskLevel}</if>
+            <if test="userId != null">AND r.user_id = #{userId}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (u.real_name LIKE CONCAT('%', #{keyword}, '%')
+                     OR u.student_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR u.username LIKE CONCAT('%', #{keyword}, '%')
+                     OR e.title LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </sql>
+
+    <select id="findPage" resultType="ExamRecord">
+        SELECT <include refid="joinCols"/> <include refid="joins"/>
+        <include refid="pageWhere"/>
+        ORDER BY COALESCE(r.submit_time, r.start_time) DESC, r.id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) <include refid="joins"/>
+        <include refid="pageWhere"/>
+    </select>
+
+    <select id="findInProgress" resultType="ExamRecord">
+        SELECT <include refid="joinCols"/> <include refid="joins"/>
+        WHERE r.status = 0
+        ORDER BY r.start_time ASC
+    </select>
+
+    <select id="findRecentByUser" resultType="ExamRecord">
+        SELECT <include refid="joinCols"/> <include refid="joins"/>
+        WHERE r.user_id = #{userId} AND r.status &lt;&gt; 0
+        ORDER BY r.submit_time DESC, r.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM t_exam_record
+    </select>
+
+    <select id="countByStatus" resultType="int">
+        SELECT COUNT(*) FROM t_exam_record WHERE status = #{status}
+    </select>
+
+    <select id="countByExam" resultType="int">
+        SELECT COUNT(*) FROM t_exam_record WHERE exam_id = #{examId}
+    </select>
+</mapper>

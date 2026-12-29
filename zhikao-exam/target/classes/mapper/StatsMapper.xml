@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 数据看板统计 Mapper：所有指标通过聚合 SQL 一次性计算 -->
+<mapper namespace="com.zhikao.dao.StatsDao">
+
+    <select id="overview" resultType="map">
+        SELECT
+            (SELECT COUNT(*) FROM t_user WHERE role = 'STUDENT') AS studentCount,
+            (SELECT COUNT(*) FROM t_subject WHERE status = 1) AS subjectCount,
+            (SELECT COUNT(*) FROM t_question WHERE status = 1) AS questionCount,
+            (SELECT COUNT(*) FROM t_exam WHERE status IN (1, 2)) AS examCount,
+            (SELECT COUNT(*) FROM t_exam_record WHERE status &lt;&gt; 0) AS recordCount,
+            (SELECT COUNT(*) FROM t_exam_record WHERE status = 1) AS pendingCount,
+            (SELECT COUNT(*) FROM t_exam_record WHERE status = 0) AS inProgressCount,
+            (SELECT COUNT(*) FROM t_exam_behavior) AS behaviorCount,
+            (SELECT COUNT(*) FROM t_exam_record WHERE abnormal = 1) AS abnormalCount,
+            (SELECT COUNT(*) FROM t_exam_record WHERE status = 2) AS completedCount,
+            (SELECT COUNT(*) FROM t_exam_record WHERE status = 2 AND passed = 1) AS passedCount,
+            (SELECT COALESCE(ROUND(AVG(total_score), 1), 0) FROM t_exam_record WHERE status = 2) AS avgScore
+    </select>
+
+    <select id="countQuestionBySubject" resultType="NameValue">
+        SELECT s.name AS name, COUNT(q.id) AS value
+        FROM t_subject s
+        LEFT JOIN t_question q ON q.subject_id = s.id AND q.status = 1
+        WHERE s.status = 1
+        GROUP BY s.id, s.name, s.sort_order
+        ORDER BY s.sort_order ASC
+    </select>
+
+    <select id="countRecordTrend" resultType="TrendStat">
+        SELECT DATE_FORMAT(submit_time, '%m-%d') AS stat_date,
+               COUNT(*) AS `count`,
+               COALESCE(ROUND(AVG(total_score), 1), 0) AS avg_score
+        FROM t_exam_record
+        WHERE status &lt;&gt; 0 AND submit_time &gt;= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+        GROUP BY DATE_FORMAT(submit_time, '%m-%d')
+        ORDER BY MIN(submit_time) ASC
+    </select>
+
+    <select id="countRiskDistribution" resultType="NameValue">
+        SELECT CASE risk_level
+                   WHEN 'HIGH' THEN '高风险'
+                   WHEN 'WARN' THEN '警告'
+                   ELSE '正常'
+               END AS name,
+               COUNT(*) AS value
+        FROM t_exam_record
+        WHERE status &lt;&gt; 0
+        GROUP BY risk_level
+    </select>
+
+    <select id="countScoreDistribution" resultType="NameValue">
+        SELECT CASE
+                   WHEN total_score &gt;= 90 THEN '90-100'
+                   WHEN total_score &gt;= 80 THEN '80-89'
+                   WHEN total_score &gt;= 70 THEN '70-79'
+                   WHEN total_score &gt;= 60 THEN '60-69'
+                   ELSE '60以下'
+               END AS name,
+               COUNT(*) AS value
+        FROM t_exam_record
+        WHERE status = 2
+        GROUP BY name
+    </select>
+</mapper>

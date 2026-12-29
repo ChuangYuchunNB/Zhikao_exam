@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 站内消息表 Mapper -->
+<mapper namespace="com.zhikao.dao.NotificationDao">
+
+    <insert id="insert" parameterType="Notification" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_notification (user_id, title, content, type, link)
+        VALUES (#{userId}, #{title}, #{content}, #{type}, #{link})
+    </insert>
+
+    <select id="findPageByUser" resultType="Notification">
+        SELECT id, user_id, title, content, type, link, is_read, create_time
+        FROM t_notification
+        WHERE user_id = #{userId}
+        ORDER BY is_read ASC, create_time DESC, id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="countByUser" resultType="int">
+        SELECT COUNT(*) FROM t_notification WHERE user_id = #{userId}
+    </select>
+
+    <select id="countUnread" resultType="int">
+        SELECT COUNT(*) FROM t_notification WHERE user_id = #{userId} AND is_read = 0
+    </select>
+
+    <update id="markRead">
+        UPDATE t_notification SET is_read = 1 WHERE id = #{id} AND user_id = #{userId}
+    </update>
+
+    <update id="markAllRead">
+        UPDATE t_notification SET is_read = 1 WHERE user_id = #{userId} AND is_read = 0
+    </update>
+
+    <delete id="delete">
+        DELETE FROM t_notification WHERE id = #{id} AND user_id = #{userId}
+    </delete>
+</mapper>

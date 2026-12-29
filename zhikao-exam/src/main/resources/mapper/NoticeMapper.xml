@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 公告表 Mapper -->
+<mapper namespace="com.zhikao.dao.NoticeDao">
+
+    <sql id="cols">
+        n.id, n.title, n.category, n.content, n.top, n.views, n.status, n.create_by,
+        n.create_time, n.update_time, u.real_name AS author_name
+    </sql>
+
+    <sql id="joins">
+        FROM t_notice n
+        LEFT JOIN t_user u ON n.create_by = u.id
+    </sql>
+
+    <sql id="cond">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (n.title LIKE CONCAT('%', #{keyword}, '%') OR n.content LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="category != null and category != ''">AND n.category = #{category}</if>
+            <if test="status != null">AND n.status = #{status}</if>
+        </where>
+    </sql>
+
+    <select id="findPage" resultType="Notice">
+        SELECT <include refid="cols"/> <include refid="joins"/>
+        <include refid="cond"/>
+        ORDER BY n.top DESC, n.create_time DESC, n.id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM t_notice n <include refid="cond"/>
+    </select>
+
+    <select id="findById" resultType="Notice">
+        SELECT <include refid="cols"/> <include refid="joins"/>
+        WHERE n.id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="Notice" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_notice (title, category, content, top, status, create_by)
+        VALUES (#{title}, #{category}, #{content}, #{top}, #{status}, #{createBy})
+    </insert>
+
+    <update id="update" parameterType="Notice">
+        UPDATE t_notice
+        SET title = #{title}, category = #{category}, content = #{content}, top = #{top}, status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM t_notice WHERE id = #{id}
+    </delete>
+
+    <update id="incrementViews">
+        UPDATE t_notice SET views = views + 1 WHERE id = #{id}
+    </update>
+
+    <select id="findLatest" resultType="Notice">
+        SELECT <include refid="cols"/> <include refid="joins"/>
+        WHERE n.status = 1
+        ORDER BY n.top DESC, n.create_time DESC, n.id DESC
+        LIMIT #{limit}
+    </select>
+</mapper>

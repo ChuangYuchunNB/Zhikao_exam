@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 试卷题目关联表（组卷）Mapper -->
+<mapper namespace="com.zhikao.dao.ExamQuestionDao">
+
+    <insert id="batchInsert">
+        INSERT INTO t_exam_question (exam_id, question_id, score, sort_order) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.examId}, #{item.questionId}, #{item.score}, #{item.sortOrder})
+        </foreach>
+    </insert>
+
+    <delete id="deleteByExam">
+        DELETE FROM t_exam_question WHERE exam_id = #{examId}
+    </delete>
+
+    <!-- 试卷题目：score 取本卷设定的分值，sort_order 为试卷内题目顺序 -->
+    <select id="findQuestionsByExam" resultType="Question">
+        SELECT q.id, q.subject_id, q.type, q.difficulty, q.content, q.options, q.answer, q.analysis,
+               eq.score AS score, eq.sort_order AS sort_order, eq.id AS exam_question_id,
+               s.name AS subject_name
+        FROM t_exam_question eq
+        JOIN t_question q ON eq.question_id = q.id
+        LEFT JOIN t_subject s ON q.subject_id = s.id
+        WHERE eq.exam_id = #{examId}
+        ORDER BY eq.sort_order ASC, eq.id ASC
+    </select>
+
+    <select id="countByQuestion" resultType="int">
+        SELECT COUNT(*) FROM t_exam_question WHERE question_id = #{questionId}
+    </select>
+
+    <select id="findQuestionIdsByExam" resultType="int">
+        SELECT question_id FROM t_exam_question WHERE exam_id = #{examId} ORDER BY sort_order ASC, id ASC
+    </select>
+</mapper>

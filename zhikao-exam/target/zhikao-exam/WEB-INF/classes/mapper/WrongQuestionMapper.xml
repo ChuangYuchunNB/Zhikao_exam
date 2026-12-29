@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 错题本表 Mapper -->
+<mapper namespace="com.zhikao.dao.WrongQuestionDao">
+
+    <!-- 利用唯一键 (user_id, question_id) 实现存在即累加答错次数 -->
+    <insert id="upsert">
+        INSERT INTO t_wrong_question (user_id, question_id, exam_id, wrong_times, last_time)
+        VALUES (#{userId}, #{questionId}, #{examId}, 1, NOW())
+        ON DUPLICATE KEY UPDATE wrong_times = wrong_times + 1, last_time = NOW(), exam_id = #{examId}
+    </insert>
+
+    <sql id="joinCols">
+        w.id, w.user_id, w.question_id, w.exam_id, w.wrong_times, w.last_time,
+        q.type, q.difficulty, q.content, q.options, q.answer, q.analysis, q.subject_id,
+        s.name AS subject_name
+    </sql>
+
+    <sql id="joins">
+        FROM t_wrong_question w
+        JOIN t_question q ON w.question_id = q.id
+        LEFT JOIN t_subject s ON q.subject_id = s.id
+    </sql>
+
+    <select id="findPage" resultType="WrongQuestion">
+        SELECT <include refid="joinCols"/> <include refid="joins"/>
+        WHERE w.user_id = #{userId}
+        <if test="subjectId != null">AND q.subject_id = #{subjectId}</if>
+        ORDER BY w.last_time DESC, w.id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM t_wrong_question w
+        JOIN t_question q ON w.question_id = q.id
+        WHERE w.user_id = #{userId}
+        <if test="subjectId != null">AND q.subject_id = #{subjectId}</if>
+    </select>
+
+    <delete id="delete">
+        DELETE FROM t_wrong_question WHERE id = #{id} AND user_id = #{userId}
+    </delete>
+
+    <select id="countByUser" resultType="int">
+        SELECT COUNT(*) FROM t_wrong_question WHERE user_id = #{userId}
+    </select>
+</mapper>

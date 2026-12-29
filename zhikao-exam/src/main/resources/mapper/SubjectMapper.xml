@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 考试科目表 Mapper -->
+<mapper namespace="com.zhikao.dao.SubjectDao">
+
+    <sql id="withCount">
+        SELECT s.id, s.name, s.icon, s.description, s.sort_order, s.status, s.create_time,
+               (SELECT COUNT(*) FROM t_question q WHERE q.subject_id = s.id) AS question_count
+        FROM t_subject s
+    </sql>
+
+    <select id="findAll" resultType="Subject">
+        <include refid="withCount"/>
+        ORDER BY s.sort_order ASC, s.id ASC
+    </select>
+
+    <select id="findActive" resultType="Subject">
+        <include refid="withCount"/>
+        WHERE s.status = 1
+        ORDER BY s.sort_order ASC, s.id ASC
+    </select>
+
+    <select id="findById" resultType="Subject">
+        <include refid="withCount"/>
+        WHERE s.id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="Subject" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_subject (name, icon, description, sort_order, status)
+        VALUES (#{name}, #{icon}, #{description}, #{sortOrder}, #{status})
+    </insert>
+
+    <update id="update" parameterType="Subject">
+        UPDATE t_subject
+        SET name = #{name}, icon = #{icon}, description = #{description}, sort_order = #{sortOrder}, status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE t_subject SET status = #{status} WHERE id = #{id}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM t_subject WHERE id = #{id}
+    </delete>
+</mapper>

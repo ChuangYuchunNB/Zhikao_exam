@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 用户表 Mapper -->
+<mapper namespace="com.zhikao.dao.UserDao">
+
+    <sql id="cols">
+        id, username, password, salt, real_name, role, student_no, college, major, phone, email, status,
+        last_login_time, create_time
+    </sql>
+
+    <select id="findById" resultType="User">
+        SELECT <include refid="cols"/> FROM t_user WHERE id = #{id}
+    </select>
+
+    <select id="findByUsername" resultType="User">
+        SELECT <include refid="cols"/> FROM t_user WHERE username = #{username}
+    </select>
+
+    <insert id="insert" parameterType="User" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_user (username, password, salt, real_name, role, student_no, college, major, phone, email, status)
+        VALUES (#{username}, #{password}, #{salt}, #{realName}, #{role}, #{studentNo}, #{college}, #{major}, #{phone}, #{email}, 1)
+    </insert>
+
+    <update id="updateProfile" parameterType="User">
+        UPDATE t_user
+        SET real_name = #{realName}, college = #{college}, major = #{major}, phone = #{phone}, email = #{email}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateByAdmin" parameterType="User">
+        UPDATE t_user
+        SET real_name = #{realName}, student_no = #{studentNo}, college = #{college}, major = #{major},
+            phone = #{phone}, email = #{email}, role = #{role}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE t_user SET status = #{status} WHERE id = #{id}
+    </update>
+
+    <update id="updatePassword">
+        UPDATE t_user SET password = #{password}, salt = #{salt} WHERE id = #{id}
+    </update>
+
+    <update id="updateLoginTime">
+        UPDATE t_user SET last_login_time = NOW() WHERE id = #{id}
+    </update>
+
+    <sql id="cond">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (username LIKE CONCAT('%', #{keyword}, '%')
+                     OR real_name LIKE CONCAT('%', #{keyword}, '%')
+                     OR student_no LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="role != null and role != ''">AND role = #{role}</if>
+            <if test="status != null">AND status = #{status}</if>
+        </where>
+    </sql>
+
+    <select id="findPage" resultType="User">
+        SELECT <include refid="cols"/> FROM t_user
+        <include refid="cond"/>
+        ORDER BY role ASC, id ASC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM t_user <include refid="cond"/>
+    </select>
+
+    <select id="findStudentIds" resultType="int">
+        SELECT id FROM t_user WHERE role = 'STUDENT' AND status = 1 ORDER BY id ASC
+    </select>
+
+    <select id="countStudents" resultType="int">
+        SELECT COUNT(*) FROM t_user WHERE role = 'STUDENT'
+    </select>
+</mapper>

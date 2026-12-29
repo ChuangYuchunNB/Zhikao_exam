@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 异常行为日志表 Mapper -->
+<mapper namespace="com.zhikao.dao.ExamBehaviorDao">
+
+    <insert id="insert" parameterType="ExamBehavior" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_exam_behavior (record_id, behavior_type, detail)
+        VALUES (#{recordId}, #{behaviorType}, #{detail})
+    </insert>
+
+    <select id="findByRecordId" resultType="ExamBehavior">
+        SELECT id, record_id, behavior_type, detail, create_time
+        FROM t_exam_behavior
+        WHERE record_id = #{recordId}
+        ORDER BY create_time DESC, id DESC
+    </select>
+
+    <!-- 监控中心：行为日志关联答卷、考试与考生信息，支持按风险等级与关键字筛选 -->
+    <select id="findRecent" resultType="ExamBehavior">
+        SELECT b.id, b.record_id, b.behavior_type, b.detail, b.create_time,
+               r.risk_level, e.id AS exam_id, e.title AS exam_title,
+               u.username AS user_name, u.real_name
+        FROM t_exam_behavior b
+        JOIN t_exam_record r ON b.record_id = r.id
+        JOIN t_exam e ON r.exam_id = e.id
+        JOIN t_user u ON r.user_id = u.id
+        <where>
+            <if test="riskLevel != null and riskLevel != ''">AND r.risk_level = #{riskLevel}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (u.real_name LIKE CONCAT('%', #{keyword}, '%')
+                     OR u.username LIKE CONCAT('%', #{keyword}, '%')
+                     OR e.title LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY b.create_time DESC, b.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countByRecord" resultType="int">
+        SELECT COUNT(*) FROM t_exam_behavior WHERE record_id = #{recordId}
+    </select>
+
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM t_exam_behavior
+    </select>
+</mapper>
